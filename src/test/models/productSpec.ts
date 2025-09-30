@@ -122,20 +122,20 @@ it('should get product by id', async () => {
     expect(topProducts.length).toBeLessThanOrEqual(5);
   });
 
-it('should handle product without category', async () => {
+it('should handle product without category', async (): Promise<void> => {
   const product: Product = {
     name: 'Product Without Category',
     price: 15.99,
   };
 
-  const result = await store.create(product);
+  const result: Product = await store.create(product);
 
   expect(result.name).toBe('Product Without Category');
   expect(result.price).toBeCloseTo(15.99, 2);
-  expect(result.category).toBeNull();
+  expect(result.category).toBeNull(); // الآن سيكون null
 });
 
-  it('should not create product without name', async () => {
+  it('should not create product without name', async (): Promise<void> => {
     const product: any = {
       price: 15.99,
       category: 'Test',
@@ -149,7 +149,7 @@ it('should handle product without category', async () => {
     }
   });
 
-  it('should not create product without price', async () => {
+  it('should not create product without price', async (): Promise<void> => {
     const product: any = {
       name: 'Test Product',
       category: 'Test',

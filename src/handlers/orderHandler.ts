@@ -1,46 +1,51 @@
 import { Request, Response } from 'express';
-import { OrderStore, OrderWithProducts } from '../models/order';
+import { OrderStore, Order, OrderProduct, OrderWithProducts } from '../models/order';
 
 const store = new OrderStore();
 
-export const getCurrentOrderByUser = async (req: Request, res: Response) => {
+// Get current active order by user
+export const getCurrentOrderByUser = async (req: Request, res: Response): Promise<Response> => {
   try {
-    const userId = parseInt(req.params.user_id);
-    
-    if (!userId) {
-      return res.status(400).json({ error: 'User ID is required' });
+    const userId: number = parseInt(req.params.user_id, 10);
+
+    if (isNaN(userId)) {
+      return res.status(400).json({ error: 'User ID is required and must be a number' });
     }
 
-    const order = await store.getCurrentOrderByUser(userId);
-    
+    const order: OrderWithProducts | null = await store.getCurrentOrderByUser(userId);
+
     if (!order) {
       return res.status(404).json({ error: 'No active order found for this user' });
     }
 
-    res.json(order);
-  } catch (err) {
-    res.status(400).json({ error: err });
+    return res.json(order);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unexpected error';
+    return res.status(400).json({ error: message });
   }
 };
 
-export const getCompletedOrdersByUser = async (req: Request, res: Response) => {
+// Get completed orders by user
+export const getCompletedOrdersByUser = async (req: Request, res: Response): Promise<Response> => {
   try {
-    const userId = parseInt(req.params.user_id);
-    
-    if (!userId) {
-      return res.status(400).json({ error: 'User ID is required' });
+    const userId: number = parseInt(req.params.user_id, 10);
+
+    if (isNaN(userId)) {
+      return res.status(400).json({ error: 'User ID is required and must be a number' });
     }
 
-    const orders = await store.getCompletedOrdersByUser(userId);
-    res.json(orders);
-  } catch (err) {
-    res.status(400).json({ error: err });
+    const orders: OrderWithProducts[] = await store.getCompletedOrdersByUser(userId);
+    return res.json(orders);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unexpected error';
+    return res.status(400).json({ error: message });
   }
 };
 
-export const create = async (req: Request, res: Response) => {
+// Create new order
+export const create = async (req: Request, res: Response): Promise<Response> => {
   try {
-    const order = {
+    const order: Order = {
       user_id: req.body.user_id,
       status: req.body.status || 'active',
     };
@@ -49,36 +54,39 @@ export const create = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'User ID is required' });
     }
 
-    const newOrder = await store.create(order);
-    res.json(newOrder);
-  } catch (err) {
-    res.status(400).json({ error: err });
+    const newOrder: Order = await store.create(order);
+    return res.json(newOrder);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unexpected error';
+    return res.status(400).json({ error: message });
   }
 };
 
-export const addProduct = async (req: Request, res: Response) => {
+// Add product to an order
+export const addProduct = async (req: Request, res: Response): Promise<Response> => {
   try {
-    const orderProduct = {
-      order_id: parseInt(req.params.order_id),
+    const orderProduct: OrderProduct = {
+      order_id: parseInt(req.params.order_id, 10),
       product_id: req.body.product_id,
       quantity: req.body.quantity,
     };
 
     if (!orderProduct.order_id || !orderProduct.product_id || !orderProduct.quantity) {
-      return res.status(400).json({ 
-        error: 'Order ID, product ID and quantity are required' 
+      return res.status(400).json({
+        error: 'Order ID, product ID and quantity are required'
       });
     }
 
     if (orderProduct.quantity <= 0) {
-      return res.status(400).json({ 
-        error: 'Quantity must be greater than 0' 
+      return res.status(400).json({
+        error: 'Quantity must be greater than 0'
       });
     }
 
-    const result = await store.addProduct(orderProduct);
-    res.json(result);
-  } catch (err) {
-    res.status(400).json({ error: err });
+    const result: OrderProduct = await store.addProduct(orderProduct);
+    return res.json(result);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unexpected error';
+    return res.status(400).json({ error: message });
   }
 };

@@ -5,28 +5,40 @@ import jwt from 'jsonwebtoken';
 const store = new UserStore();
 const { TOKEN_SECRET } = process.env;
 
-export const index = async (_req: Request, res: Response) => {
+// Get all users
+export const index = async (_req: Request, res: Response): Promise<Response> => {
   try {
     const users: SafeUser[] = await store.index();
-    res.json(users);
-  } catch (err) {
-    res.status(400).json({ error: err });
+    return res.json(users);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unexpected error';
+    return res.status(400).json({ error: message });
   }
 };
 
-export const show = async (req: Request, res: Response) => {
+// Get single user by ID
+export const show = async (req: Request, res: Response): Promise<Response> => {
   try {
-    const user: SafeUser = await store.show(parseInt(req.params.id));
+    const id: number = parseInt(req.params.id, 10);
+
+    if (isNaN(id)) {
+      return res.status(400).json({ error: 'User ID must be a number' });
+    }
+
+    const user: SafeUser | null = await store.show(id);
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
-    res.json(user);
-  } catch (err) {
-    res.status(400).json({ error: err });
+
+    return res.json(user);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unexpected error';
+    return res.status(400).json({ error: message });
   }
 };
 
-export const create = async (req: Request, res: Response) => {
+// Create new user + return JWT
+export const create = async (req: Request, res: Response): Promise<Response> => {
   try {
     const user: User = {
       firstName: req.body.firstName,
@@ -39,22 +51,25 @@ export const create = async (req: Request, res: Response) => {
     }
 
     const newUser: SafeUser = await store.create(user);
-    
-    const token = jwt.sign(
-      { user: newUser }, 
-      TOKEN_SECRET as string
-    );
 
-    res.json({
+    if (!TOKEN_SECRET) {
+      return res.status(500).json({ error: 'Missing TOKEN_SECRET in environment' });
+    }
+
+    const token: string = jwt.sign({ user: newUser }, TOKEN_SECRET);
+
+    return res.json({
       user: newUser,
-      token: token
+      token,
     });
-  } catch (err) {
-    res.status(400).json({ error: err });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unexpected error';
+    return res.status(400).json({ error: message });
   }
 };
 
-export const authenticate = async (req: Request, res: Response) => {
+// Authenticate user (login)
+export const authenticate = async (req: Request, res: Response): Promise<Response> => {
   try {
     const { firstName, password } = req.body;
 
@@ -63,21 +78,23 @@ export const authenticate = async (req: Request, res: Response) => {
     }
 
     const user: SafeUser | null = await store.authenticate(firstName, password);
-    
+
     if (!user) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    const token = jwt.sign(
-      { user: user }, 
-      TOKEN_SECRET as string
-    );
+    if (!TOKEN_SECRET) {
+      return res.status(500).json({ error: 'Missing TOKEN_SECRET in environment' });
+    }
 
-    res.json({
-      user: user,
-      token: token
+    const token: string = jwt.sign({ user }, TOKEN_SECRET);
+
+    return res.json({
+      user,
+      token,
     });
-  } catch (err) {
-    res.status(400).json({ error: err });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unexpected error';
+    return res.status(400).json({ error: message });
   }
 };
