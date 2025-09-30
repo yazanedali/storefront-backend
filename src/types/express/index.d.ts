@@ -1,6 +1,5 @@
-import { Request } from 'express';
+import { User } from '../../models/user';
 
-// Extend Express Request type to include user
 declare global {
   namespace Express {
     interface Request {

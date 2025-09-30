@@ -12,6 +12,15 @@ interface JwtPayload {
   };
 }
 
+// Define custom request interface
+interface AuthenticatedRequest extends Request {
+  user?: {
+    id: number;
+    firstName: string;
+    lastName: string;
+  };
+}
+
 export const verifyAuthToken = (req: Request, res: Response, next: NextFunction): void => {
   try {
     const authorizationHeader = req.headers.authorization;
@@ -23,8 +32,8 @@ export const verifyAuthToken = (req: Request, res: Response, next: NextFunction)
     const token = authorizationHeader.split(' ')[1];
     const decoded = jwt.verify(token, TOKEN_SECRET as string) as JwtPayload;
     
-    // Add user info to request - now TypeScript knows about req.user
-    req.user = decoded.user;
+    // Cast req to AuthenticatedRequest to add user property
+    (req as AuthenticatedRequest).user = decoded.user;
     
     next();
   } catch (error: unknown) {
